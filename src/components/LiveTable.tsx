@@ -7,7 +7,7 @@ export interface LiveSessionItem {
   memberName: string;
   initials: string;
   checkedInAt: string;
-  checkedOutAt: string | null;
+  checkedOutAt?: string | null;
   durationMinutes: number;
 }
 
