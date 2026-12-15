@@ -22,8 +22,10 @@ const AVATAR_COLORS = [
 
 export function LiveTable({
   initialSessions,
+  centreId,
 }: {
   initialSessions: LiveSessionItem[];
+  centreId?: number | null;
 }) {
   return (
     <div className="overflow-x-auto border border-slate-200/80 rounded-lg">
