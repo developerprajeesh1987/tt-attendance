@@ -190,6 +190,12 @@ export default async function MemberDashboardPage() {
                   {latestTodaySession ? formatTime(latestTodaySession.checkedInAt) : "--:--"}
                 </p>
               </div>
+              <div>
+                <p className="text-xs text-slate-500">Checked Out At</p>
+                <p className="text-sm font-bold text-slate-800 mt-0.5">
+                  {latestTodaySession ? formatTime(latestTodaySession.checkedOutAt) : "--:--"}
+                </p>
+              </div>
             </div>
 
             <div className="flex items-center gap-3.5 sm:px-6">

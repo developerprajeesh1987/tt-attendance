@@ -15,12 +15,17 @@ export function formatDuration(totalMinutes: number): string {
   return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
 }
 
-export function formatTime(dateInput: Date | string): string {
-  const d = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
-  return d.toLocaleTimeString("en-US", {
+export function formatTime(date?: Date | string | null): string {
+  if (!date) return "—";
+
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return "—";
+
+  return d.toLocaleTimeString("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
+    timeZone: "Asia/Kolkata",
   });
 }
 

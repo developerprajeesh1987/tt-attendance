@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UserCheck } from "lucide-react";
+import { UserCheck, MapPin, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { calcDurationMinutes, getInitials } from "@/lib/format";
 import { LiveTable } from "@/components/LiveTable";
@@ -8,21 +8,56 @@ import { LogoIcon } from "@/components/LogoIcon";
 export const dynamic = "force-dynamic";
 
 export default async function PublicLivePage() {
-  const activeSessions = await prisma.attendanceSession.findMany({
-    where: { checkedOutAt: null },
-    include: { user: true, centre: true },
-    orderBy: { checkedInAt: "asc" },
-  });
+  // Start of today (00:00:00.000)
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
 
-  const initialSessions = activeSessions.map((s) => ({
+  const [centres, todaySessions] = await Promise.all([
+    prisma.centre.findMany({
+      orderBy: { name: "asc" },
+    }),
+    prisma.attendanceSession.findMany({
+      where: {
+        checkedInAt: {
+          gte: startOfToday,
+        },
+      },
+      include: { user: true, centre: true },
+      orderBy: { checkedInAt: "desc" },
+    }),
+  ]);
+
+  // All sessions from today (both checked in & checked out) for the table
+  const initialSessions = todaySessions.map((s) => ({
     id: s.id,
     centreId: s.centreId,
     centreName: s.centre.name,
     memberName: s.user.fullName,
     initials: getInitials(s.user.fullName),
     checkedInAt: s.checkedInAt.toISOString(),
-    durationMinutes: calcDurationMinutes(s.checkedInAt),
+    checkedOutAt: s.checkedOutAt ? s.checkedOutAt.toISOString() : null,
+    durationMinutes: calcDurationMinutes(s.checkedInAt, s.checkedOutAt ?? undefined),
   }));
+
+  // Only currently active sessions (checkedOutAt === null) for the centre cards
+  const activeSessions = todaySessions.filter((s) => s.checkedOutAt === null);
+
+  const centreSummaries = centres.map((centre) => {
+    const centreSessions = activeSessions.filter(
+      (s) => s.centreId === centre.id
+    );
+
+    return {
+      id: centre.id,
+      name: centre.name,
+      activeCount: centreSessions.length,
+      members: centreSessions.map((s) => ({
+        id: s.id,
+        name: s.user.fullName,
+        initials: getInitials(s.user.fullName),
+      })),
+    };
+  });
 
   return (
     <div className="min-h-screen bg-[#F4F6F9]">
@@ -32,7 +67,7 @@ export default async function PublicLivePage() {
           <Link href="/" className="flex items-center gap-3">
             <LogoIcon className="w-8 h-8 text-white" />
             <div>
-              <div className="font-semibold text-sm leading-tight">Table Tennis Centre</div>
+              <div className="font-semibold text-sm leading-tight">GSK</div>
               <div className="text-[11px] text-slate-300">Attendance</div>
             </div>
           </Link>
@@ -70,10 +105,82 @@ export default async function PublicLivePage() {
         </div>
       </section>
 
-      {/* Live Table Card */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 -mt-16 pb-16 relative z-10">
+      {/* Main Content */}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 -mt-16 pb-16 relative z-10 space-y-6">
+        {/* Centre Overview Cards */}
+        <section aria-label="Centre Summary">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {centreSummaries.map((centre) => (
+              <div
+                key={centre.id}
+                className="bg-white rounded-xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between"
+              >
+                {/* Card Header: Centre Name & Count */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-[#0B2142]/5 text-[#0B2142] flex items-center justify-center shrink-0">
+                      <MapPin className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-bold text-slate-800 truncate">
+                        {centre.name}
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            centre.activeCount > 0
+                              ? "bg-emerald-500 animate-pulse"
+                              : "bg-slate-300"
+                          }`}
+                        />
+                        {centre.activeCount > 0 ? "Active now" : "No active players"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <div className="flex items-center justify-end gap-1 text-xl font-bold text-[#0B2142]">
+                      <Users className="w-4 h-4 text-slate-400" />
+                      <span>{centre.activeCount}</span>
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-400">
+                      {centre.activeCount === 1 ? "Member" : "Members"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Active Member Names List */}
+                <div className="mt-4 pt-3.5 border-t border-slate-100">
+                  {centre.members.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {centre.members.map((member) => (
+                        <span
+                          key={member.id}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700"
+                        >
+                          <span className="w-4 h-4 rounded-full bg-[#0B2142] text-white text-[9px] font-semibold flex items-center justify-center shrink-0">
+                            {member.initials}
+                          </span>
+                          <span className="truncate max-w-[140px]">
+                            {member.name}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-400 italic">
+                      Nobody checked in right now
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Live Table Card */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200/80 p-6">
-          <h2 className="text-base font-bold text-slate-800 mb-4">Current Checked In Members</h2>
+          <h2 className="text-base font-bold text-slate-800 mb-4">Checked In Members</h2>
           <LiveTable initialSessions={initialSessions} />
         </div>
       </main>
