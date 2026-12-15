@@ -1,0 +1,221 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import {
+  LayoutDashboard,
+  CalendarCheck,
+  User,
+  LogOut,
+  MapPin,
+  Clock,
+  Timer,
+  LogIn,
+} from "lucide-react";
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { calcDurationMinutes, formatDuration, formatTime, getInitials } from "@/lib/format";
+import { checkInAction, checkOutAction } from "@/actions/attendance";
+import { logoutAction } from "@/actions/auth";
+import { LogoIcon } from "@/components/LogoIcon";
+
+export const dynamic = "force-dynamic";
+
+export default async function MemberDashboardPage() {
+  const session = await getSession();
+  if (!session) redirect("/login");
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    include: { defaultCentre: true },
+  });
+  if (!user) redirect("/login");
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const activeSession = await prisma.attendanceSession.findFirst({
+    where: { userId: user.id, checkedOutAt: null },
+    include: { centre: true },
+    orderBy: { checkedInAt: "desc" },
+  });
+
+  const latestTodaySession =
+    activeSession ||
+    (await prisma.attendanceSession.findFirst({
+      where: { userId: user.id, checkedInAt: { gte: startOfDay } },
+      include: { centre: true },
+      orderBy: { checkedInAt: "desc" },
+    }));
+
+  const centres = await prisma.centre.findMany({
+    orderBy: { id: "asc" },
+  });
+
+  const centreName =
+    latestTodaySession?.centre.name || user.defaultCentre?.name || "Main Centre";
+  const durationMins = latestTodaySession
+    ? calcDurationMinutes(latestTodaySession.checkedInAt, latestTodaySession.checkedOutAt)
+    : 0;
+  const firstName = user.fullName.split(" ")[0];
+
+  return (
+    <div className="min-h-screen flex bg-[#F8FAFC]">
+      {/* Left Sidebar */}
+      <aside className="w-60 bg-[#0B2142] text-white flex flex-col justify-between p-4 shrink-0">
+        <div>
+          <div className="flex items-center gap-2.5 px-2 py-3 mb-6">
+            <LogoIcon className="w-7 h-7 text-white" />
+            <span className="font-semibold text-sm">Table Tennis Centre</span>
+          </div>
+
+          <nav className="space-y-1 text-sm">
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-3 bg-[#1B3B6F] text-white px-3.5 py-2.5 rounded-lg font-medium"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              Dashboard
+            </Link>
+            <Link
+              href="/dashboard/history"
+              className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
+            >
+              <CalendarCheck className="w-4 h-4" />
+              My Attendance
+            </Link>
+            <Link
+              href="/"
+              className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
+            >
+              <User className="w-4 h-4" />
+              Live Board
+            </Link>
+          </nav>
+        </div>
+
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="w-full flex items-center gap-3 text-slate-300 hover:text-white px-3.5 py-2.5 text-sm transition"
+          >
+            <LogOut className="w-4 h-4" />
+            Logout
+          </button>
+        </form>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 p-6 sm:p-10 max-w-5xl">
+        <div className="flex items-start justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800">Welcome, {firstName}!</h1>
+            <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+              <MapPin className="w-3.5 h-3.5 text-slate-400" />
+              {centreName}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-full bg-[#475569] text-white text-xs font-semibold flex items-center justify-center">
+              {getInitials(user.fullName)}
+            </span>
+            <span className="text-sm font-medium text-slate-700">{user.fullName}</span>
+          </div>
+        </div>
+
+        {/* Check In / Check Out Cards */}
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="bg-[#F2FBF6] border border-emerald-100 rounded-xl p-6">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-[#22A05B] flex items-center justify-center mb-4">
+              <LogIn className="w-5 h-5" />
+            </div>
+            <h2 className="text-lg font-bold text-slate-800">Check In</h2>
+            <p className="text-xs text-slate-500 mt-1 mb-6">Start your playing session</p>
+            <form action={checkInAction} className="flex items-center gap-3">
+              <select
+                name="centreId"
+                aria-label="Select centre"
+                defaultValue={centres[0]?.id ?? ""}
+                disabled={Boolean(activeSession) || centres.length === 0}
+                className="flex-1 min-w-0 bg-white border border-emerald-200 rounded-lg px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#22A05B] disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                {centres.length === 0 ? (
+                  <option value="">No centres</option>
+                ) : (
+                  centres.map((centre) => (
+                    <option key={centre.id} value={centre.id}>
+                      {centre.name}
+                    </option>
+                  ))
+                )}
+              </select>
+              <button
+                type="submit"
+                disabled={Boolean(activeSession) || centres.length === 0}
+                className="flex-1 bg-[#22A05B] hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-medium py-2.5 px-4 rounded-lg text-sm transition whitespace-nowrap"
+              >
+                Check In
+              </button>
+            </form>
+          </div>
+
+          <div className="bg-[#FFF6F6] border border-red-100 rounded-xl p-6">
+            <div className="w-10 h-10 rounded-full bg-red-100 text-[#EB5757] flex items-center justify-center mb-4">
+              <LogOut className="w-5 h-5" />
+            </div>
+            <h2 className="text-lg font-bold text-slate-800">Check Out</h2>
+            <p className="text-xs text-slate-500 mt-1 mb-6">End your session</p>
+            <form action={checkOutAction}>
+              <button
+                type="submit"
+                disabled={!activeSession}
+                className="w-full bg-[#EB5757] hover:bg-red-600 disabled:opacity-45 disabled:cursor-not-allowed text-white font-medium py-2.5 rounded-lg text-sm transition"
+              >
+                Check Out
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* Today's Summary */}
+        <div className="mt-8">
+          <h3 className="text-sm font-bold text-slate-800 mb-3">Today&apos;s Summary</h3>
+          <div className="bg-white border border-slate-200/90 rounded-xl p-5 grid sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-slate-100">
+            <div className="flex items-center gap-3.5 sm:pr-6">
+              <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                <Clock className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Checked In At</p>
+                <p className="text-sm font-bold text-slate-800 mt-0.5">
+                  {latestTodaySession ? formatTime(latestTodaySession.checkedInAt) : "--:--"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 sm:px-6">
+              <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                <Timer className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Duration</p>
+                <p className="text-sm font-bold text-slate-800 mt-0.5">
+                  {formatDuration(durationMins)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 sm:pl-6">
+              <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                <MapPin className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Centre</p>
+                <p className="text-sm font-bold text-slate-800 mt-0.5">{centreName}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MEMBER
+  ADMIN
+}
+
+enum CentreStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Centre {
+  id        Int                 @id @default(autoincrement())
+  name      String
+  location  String?
+  address   String?
+  status    CentreStatus        @default(ACTIVE)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  users     User[]
+  sessions  AttendanceSession[]
+}
+
+model User {
+  id              Int                 @id @default(autoincrement())
+  fullName        String
+  email           String?             @unique
+  mobile          String?             @unique
+  passwordHash    String
+  role            Role                @default(MEMBER)
+  defaultCentreId Int?
+  defaultCentre   Centre?             @relation(fields: [defaultCentreId], references: [id])
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  sessions        AttendanceSession[]
+}
+
+model AttendanceSession {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  centreId     Int
+  centre       Centre    @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  checkedInAt  DateTime  @default(now())
+  checkedOutAt DateTime?
+
+  @@index([checkedOutAt])
+  @@index([userId, checkedInAt])
+}

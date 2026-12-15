@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { Building2, Users, BarChart3, Radio, LogOut } from "lucide-react";
+import { logoutAction } from "@/actions/auth";
+import { LogoIcon } from "@/components/LogoIcon";
+
+export function AdminShell({
+  activeTab,
+  children,
+}: {
+  activeTab: "live" | "centres" | "users" | "reports";
+  children: React.ReactNode;
+}) {
+  const navItems = [
+    { key: "live", label: "Live Attendance", href: "/admin/live", icon: Radio },
+    { key: "centres", label: "Centres", href: "/admin/centres", icon: Building2 },
+    { key: "users", label: "Users", href: "/admin/users", icon: Users },
+    { key: "reports", label: "Reports", href: "/admin/reports", icon: BarChart3 },
+  ] as const;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F4F6F9]">
+      {/* Top Bar */}
+      <header className="bg-[#0B2142] text-white h-14 px-6 flex items-center justify-between border-b border-white/10">
+        <div className="flex items-center gap-2.5">
+          <LogoIcon className="w-7 h-7 text-white" />
+          <div>
+            <span className="font-semibold text-sm">Table Tennis Centre</span>
+            <span className="ml-2 text-[11px] bg-white/10 px-2 py-0.5 rounded text-slate-200">
+              Admin
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 text-xs text-slate-300">
+          <span className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            Live
+          </span>
+        </div>
+      </header>
+
+      <div className="flex flex-1">
+        {/* Left Sidebar */}
+        <aside className="w-56 bg-[#0B2142] text-white flex flex-col justify-between p-4 shrink-0">
+          <nav className="space-y-1 text-sm">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.key;
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition ${
+                    isActive
+                      ? "bg-[#1B3B6F] text-white font-medium"
+                      : "text-slate-300 hover:bg-white/5"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              className="w-full flex items-center gap-3 text-slate-300 hover:text-white px-3.5 py-2.5 text-sm transition"
+            >
+              <LogOut className="w-4 h-4" />
+              Logout
+            </button>
+          </form>
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 p-6 sm:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}
