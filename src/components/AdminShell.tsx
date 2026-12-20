@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, Users, BarChart3, Radio, LogOut } from "lucide-react";
+import { Building2, Users, BarChart3, Radio, LogOut, CreditCard } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 import { LogoIcon } from "@/components/LogoIcon";
 
@@ -7,13 +7,14 @@ export function AdminShell({
   activeTab,
   children,
 }: {
-  activeTab: "live" | "centres" | "users" | "reports";
+  activeTab: "live" | "centres" | "users" | "plans" | "reports";
   children: React.ReactNode;
 }) {
   const navItems = [
     { key: "live", label: "Live Attendance", href: "/admin/live", icon: Radio },
     { key: "centres", label: "Centres", href: "/admin/centres", icon: Building2 },
     { key: "users", label: "Users", href: "/admin/users", icon: Users },
+    { key: "plans", label: "Membership plans", href: "/admin/plans", icon: CreditCard },
     { key: "reports", label: "Reports", href: "/admin/reports", icon: BarChart3 },
   ] as const;
 
