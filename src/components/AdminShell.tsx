@@ -24,7 +24,7 @@ export function AdminShell({
         <div className="flex items-center gap-2.5">
           <LogoIcon className="w-7 h-7 text-white" />
           <div>
-            <span className="font-semibold text-sm">Table Tennis Centre</span>
+            <span className="font-semibold text-sm">GSK</span>
             <span className="ml-2 text-[11px] bg-white/10 px-2 py-0.5 rounded text-slate-200">
               Admin
             </span>

@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { UserCheck, MapPin, Users } from "lucide-react";
+import { UserCheck, MapPin, Users, LogOut } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
+import { logoutAction } from "@/actions/auth";
 import { calcDurationMinutes, getInitials } from "@/lib/format";
 import { LiveTable } from "@/components/LiveTable";
 import { LogoIcon } from "@/components/LogoIcon";
@@ -12,7 +14,8 @@ export default async function PublicLivePage() {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
-  const [centres, todaySessions] = await Promise.all([
+  const [session, centres, todaySessions, plannedUsers] = await Promise.all([
+    getSession(),
     prisma.centre.findMany({
       orderBy: { name: "asc" },
     }),
@@ -24,6 +27,19 @@ export default async function PublicLivePage() {
       },
       include: { user: true, centre: true },
       orderBy: { checkedInAt: "desc" },
+    }),
+    prisma.user.findMany({
+      where: {
+        plannedNote: { not: null },
+        plannedNoteUpdatedAt: { gte: startOfToday },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        plannedNote: true,
+        plannedCentreId: true,
+      },
+      orderBy: { plannedNoteUpdatedAt: "desc" },
     }),
   ]);
 
@@ -46,6 +62,9 @@ export default async function PublicLivePage() {
     const centreSessions = activeSessions.filter(
       (s) => s.centreId === centre.id
     );
+    const centrePlanned = plannedUsers.filter(
+      (u) => u.plannedCentreId === centre.id
+    );
 
     return {
       id: centre.id,
@@ -55,6 +74,11 @@ export default async function PublicLivePage() {
         id: s.id,
         name: s.user.fullName,
         initials: getInitials(s.user.fullName),
+      })),
+      planned: centrePlanned.map((u) => ({
+        id: u.id,
+        firstName: u.fullName.split(" ")[0].toLowerCase(),
+        note: u.plannedNote,
       })),
     };
   });
@@ -73,23 +97,42 @@ export default async function PublicLivePage() {
           </Link>
 
           <nav className="flex items-center gap-7 text-sm">
-            <Link href="/" className="text-slate-300 hover:text-white transition">
-              Home
-            </Link>
+            {session ? (
+              <Link href="/dashboard" className="text-slate-300 hover:text-white transition">
+                Dashboard
+              </Link>
+            ) : (
+              <Link href="/" className="text-slate-300 hover:text-white transition">
+                Home
+              </Link>
+            )}
             <Link
               href="/"
               className="text-white font-medium border-b-2 border-[#3B82F6] py-5"
             >
               Attendance (Live)
             </Link>
-            <Link
-              href="/login"
-              className="text-slate-300 hover:text-white flex items-center gap-1.5 transition"
-              title="Member / Admin Login"
-            >
-              <UserCheck className="w-4 h-4" />
-              <span className="hidden sm:inline">Login</span>
-            </Link>
+            {session ? (
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="text-slate-300 hover:text-white flex items-center gap-1.5 transition"
+                  title="Logout"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="hidden sm:inline">Logout</span>
+                </button>
+              </form>
+            ) : (
+              <Link
+                href="/login"
+                className="text-slate-300 hover:text-white flex items-center gap-1.5 transition"
+                title="Member / Admin Login"
+              >
+                <UserCheck className="w-4 h-4" />
+                <span className="hidden sm:inline">Login</span>
+              </Link>
+            )}
           </nav>
         </div>
       </header>
@@ -171,6 +214,24 @@ export default async function PublicLivePage() {
                     <p className="text-xs text-slate-400 italic">
                       Nobody checked in right now
                     </p>
+                  )}
+
+                  {centre.planned.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-slate-100">
+                      <p className="text-[11px] font-bold text-slate-500 tracking-wide mb-1.5">
+                        Planning to come
+                      </p>
+                      <ul className="space-y-1 text-xs text-slate-700">
+                        {centre.planned.map((p) => (
+                          <li key={p.id}>
+                            <span className="font-medium text-slate-900">
+                              {p.firstName}:
+                            </span>{" "}
+                            {p.note}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </div>
               </div>

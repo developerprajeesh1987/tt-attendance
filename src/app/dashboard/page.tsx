@@ -13,7 +13,9 @@ import {
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calcDurationMinutes, formatDuration, formatTime, getInitials } from "@/lib/format";
-import { checkInAction, checkOutAction } from "@/actions/attendance";
+import { checkOutAction } from "@/actions/attendance";
+import { CheckInForm } from "@/components/CheckInForm";
+import { PlannedNoteForm } from "@/components/PlannedNoteForm";
 import { logoutAction } from "@/actions/auth";
 import { LogoIcon } from "@/components/LogoIcon";
 
@@ -46,9 +48,24 @@ export default async function MemberDashboardPage() {
       orderBy: { checkedInAt: "desc" },
     }));
 
-  const centres = await prisma.centre.findMany({
-    orderBy: { id: "asc" },
-  });
+  const now = new Date();
+  const [centres, plans, currentSubscription] = await Promise.all([
+    prisma.centre.findMany({
+      orderBy: { id: "asc" },
+    }),
+    prisma.membershipPlan.findMany({
+      orderBy: { id: "asc" },
+    }),
+    prisma.monthlySubscription.findUnique({
+      where: {
+        userId_year_month: {
+          userId: user.id,
+          year: now.getFullYear(),
+          month: now.getMonth() + 1,
+        },
+      },
+    }),
+  ]);
 
   const centreName =
     latestTodaySession?.centre.name || user.defaultCentre?.name || "Main Centre";
@@ -56,6 +73,12 @@ export default async function MemberDashboardPage() {
     ? calcDurationMinutes(latestTodaySession.checkedInAt, latestTodaySession.checkedOutAt)
     : 0;
   const firstName = user.fullName.split(" ")[0];
+  const todayPlannedNote =
+    user.plannedNote &&
+    user.plannedNoteUpdatedAt &&
+    user.plannedNoteUpdatedAt >= startOfDay
+      ? user.plannedNote
+      : "";
 
   return (
     <div className="min-h-screen flex bg-[#F8FAFC]">
@@ -130,32 +153,12 @@ export default async function MemberDashboardPage() {
             </div>
             <h2 className="text-lg font-bold text-slate-800">Check In</h2>
             <p className="text-xs text-slate-500 mt-1 mb-6">Start your playing session</p>
-            <form action={checkInAction} className="flex items-center gap-3">
-              <select
-                name="centreId"
-                aria-label="Select centre"
-                defaultValue={centres[0]?.id ?? ""}
-                disabled={Boolean(activeSession) || centres.length === 0}
-                className="flex-1 min-w-0 bg-white border border-emerald-200 rounded-lg px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#22A05B] disabled:opacity-45 disabled:cursor-not-allowed"
-              >
-                {centres.length === 0 ? (
-                  <option value="">No centres</option>
-                ) : (
-                  centres.map((centre) => (
-                    <option key={centre.id} value={centre.id}>
-                      {centre.name}
-                    </option>
-                  ))
-                )}
-              </select>
-              <button
-                type="submit"
-                disabled={Boolean(activeSession) || centres.length === 0}
-                className="flex-1 bg-[#22A05B] hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-medium py-2.5 px-4 rounded-lg text-sm transition whitespace-nowrap"
-              >
-                Check In
-              </button>
-            </form>
+            <CheckInForm
+              centres={centres}
+              plans={plans}
+              disabled={Boolean(activeSession) || centres.length === 0}
+              needsMonthlyPlan={!currentSubscription}
+            />
           </div>
 
           <div className="bg-[#FFF6F6] border border-red-100 rounded-xl p-6">
@@ -219,6 +222,17 @@ export default async function MemberDashboardPage() {
                 <p className="text-sm font-bold text-slate-800 mt-0.5">{centreName}</p>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Planning to come? */}
+        <div className="mt-8">
+          <h3 className="text-sm font-bold text-slate-800">Planning to come?</h3>
+          <p className="text-xs text-slate-500 mt-1 mb-3">
+            Let others know you are planning to come
+          </p>
+          <div className="bg-white border border-slate-200/90 rounded-xl p-5">
+            <PlannedNoteForm centres={centres} defaultNote={todayPlannedNote} />
           </div>
         </div>
       </main>

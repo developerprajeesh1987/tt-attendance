@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 
@@ -30,6 +31,36 @@ export async function checkInAction(formData: FormData) {
   if (!targetCentreId) {
     const firstCentre = await prisma.centre.findFirst({ orderBy: { id: "asc" } });
     targetCentreId = firstCentre?.id || 1;
+  }
+
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+
+  const existingSubscription = await prisma.monthlySubscription.findUnique({
+    where: {
+      userId_year_month: {
+        userId: session.userId,
+        year,
+        month,
+      },
+    },
+  });
+
+  if (!existingSubscription) {
+    const planId = Number(formData.get("planId"));
+    if (!Number.isInteger(planId) || planId <= 0) {
+      throw new Error("Please select your membership plan for this month");
+    }
+
+    await prisma.monthlySubscription.create({
+      data: {
+        userId: session.userId,
+        planId,
+        year,
+        month,
+      },
+    });
   }
 
   await prisma.attendanceSession.create({
@@ -64,4 +95,35 @@ export async function checkOutAction() {
   revalidatePath("/dashboard");
   revalidatePath("/admin/live");
   revalidatePath("/");
+}
+
+export async function updatePlannedNoteAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) {
+    return { ok: false, message: "Please log in to save your plan." };
+  }
+
+  const rawNote = String(formData.get("plannedNote") || "").trim();
+  const rawCentreId = Number(formData.get("centreId"));
+  const plannedCentreId = rawNote && Number.isFinite(rawCentreId) && rawCentreId > 0 ? rawCentreId : null;
+
+  try {
+    await prisma.user.update({
+      where: { id: session.userId },
+      data: {
+        plannedNote: rawNote || null,
+        plannedCentreId,
+        plannedNoteUpdatedAt: rawNote ? new Date() : null,
+      },
+    });
+
+    revalidatePath("/dashboard");
+    revalidatePath("/");
+    return {
+      ok: true,
+      message: rawNote ? "Your plan has been saved." : "Your plan has been cleared.",
+    };
+  } catch {
+    return { ok: false, message: "Failed to save your plan. Please try again." };
+  }
 }

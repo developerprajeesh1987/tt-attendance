@@ -38,9 +38,13 @@ model User {
   role            Role                @default(MEMBER)
   defaultCentreId Int?
   defaultCentre   Centre?             @relation(fields: [defaultCentreId], references: [id])
+  plannedNote     String?
+  plannedCentreId Int?
+  plannedNoteUpdatedAt DateTime?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   sessions        AttendanceSession[]
+  subscriptions   MonthlySubscription[]
 }
 
 model AttendanceSession {
@@ -54,4 +58,26 @@ model AttendanceSession {
 
   @@index([checkedOutAt])
   @@index([userId, checkedInAt])
+}
+
+model MembershipPlan {
+  id            Int                   @id @default(autoincrement())
+  name          String                @unique
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  subscriptions MonthlySubscription[]
+}
+
+model MonthlySubscription {
+  id        Int            @id @default(autoincrement())
+  userId    Int
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId    Int
+  plan      MembershipPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  year      Int
+  month     Int
+  createdAt DateTime       @default(now())
+
+  @@unique([userId, year, month])
+  @@index([year, month])
 }

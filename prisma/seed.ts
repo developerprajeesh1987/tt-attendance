@@ -86,6 +86,14 @@ async function main() {
     });
   }
 
+  for (const name of ["Full month", "8 days"]) {
+    await prisma.membershipPlan.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
+  }
+
   console.log("Seed completed successfully.");
 }
 
