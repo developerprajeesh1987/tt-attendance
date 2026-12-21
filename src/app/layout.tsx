@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Table Tennis Centre | Attendance",
-  description: "Live attendance tracking for Table Tennis Centres",
+  title: "GSK Attendance application",
+  description: "Live attendance tracking for GSK members",
 };
 
 export default function RootLayout({

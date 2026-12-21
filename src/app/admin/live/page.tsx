@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { calcDurationMinutes, getInitials } from "@/lib/format";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminLiveClient } from "@/components/AdminLiveClient";
+import { checkOutAllTodayAction } from "@/actions/attendance";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,17 @@ export default async function AdminLivePage() {
 
   return (
     <AdminShell activeTab="live">
+      <div className="flex justify-end mb-4">
+        <form action={checkOutAllTodayAction}>
+          <button
+            type="submit"
+            disabled={initialSessions.length === 0}
+            className="bg-[#EB5757] hover:bg-red-600 disabled:opacity-45 disabled:cursor-not-allowed text-white font-medium py-2 px-4 rounded-lg text-sm transition"
+          >
+            Checkout All
+          </button>
+        </form>
+      </div>
       <AdminLiveClient centres={centres} initialSessions={initialSessions} />
     </AdminShell>
   );

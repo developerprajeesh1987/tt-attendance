@@ -97,6 +97,29 @@ export async function checkOutAction() {
   revalidatePath("/");
 }
 
+export async function checkOutAllTodayAction() {
+  const session = await getSession();
+  if (!session || session.role !== "ADMIN") throw new Error("Unauthorized");
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  await prisma.attendanceSession.updateMany({
+    where: {
+      checkedOutAt: null,
+      checkedInAt: { gte: startOfDay },
+    },
+    data: {
+      checkedOutAt: new Date(),
+    },
+  });
+
+  revalidatePath("/admin/live");
+  revalidatePath("/dashboard");
+  revalidatePath("/admin/reports");
+  revalidatePath("/");
+}
+
 export async function updatePlannedNoteAction(formData: FormData) {
   const session = await getSession();
   if (!session) {

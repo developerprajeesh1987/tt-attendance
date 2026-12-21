@@ -1,8 +1,11 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Eye, Save, Trash2 } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminShell } from "@/components/AdminShell";
-import { deleteUserAction } from "@/actions/users";
+import { AssignCoachButton } from "@/components/AssignCoachButton";
+import { createUserAction, updateUserAction, deleteUserAction } from "@/actions/users";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +16,67 @@ export default async function AdminUsersPage() {
   const users = await prisma.user.findMany({
     orderBy: { id: "asc" },
   });
+  const coaches = users
+    .filter((u) => u.role === "COACH")
+    .map((c) => ({ id: c.id, fullName: c.fullName }));
 
   return (
     <AdminShell activeTab="users">
       <h1 className="text-xl font-bold text-slate-800 mb-6">Users & Members</h1>
+
+      {/* Add User */}
+      <form
+        action={createUserAction}
+        className="bg-white rounded-xl border border-slate-200 p-5 mb-6 flex flex-wrap items-end gap-3"
+      >
+        <div className="flex-1 min-w-[180px]">
+          <label htmlFor="new-user-name" className="block text-xs font-medium text-slate-600 mb-1">
+            Name
+          </label>
+          <input
+            id="new-user-name"
+            name="fullName"
+            type="text"
+            required
+            placeholder="Full name"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700"
+          />
+        </div>
+        <div className="flex-1 min-w-[150px]">
+          <label htmlFor="new-user-mobile" className="block text-xs font-medium text-slate-600 mb-1">
+            Mobile
+          </label>
+          <input
+            id="new-user-mobile"
+            name="mobile"
+            type="text"
+            placeholder="Mobile number"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700"
+          />
+        </div>
+        <div className="w-36">
+          <label htmlFor="new-user-role" className="block text-xs font-medium text-slate-600 mb-1">
+            Role
+          </label>
+          <select
+            id="new-user-role"
+            name="role"
+            defaultValue="MEMBER"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700"
+          >
+            <option value="MEMBER">MEMBER</option>
+            <option value="COACH">COACH</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+        <button
+          type="submit"
+          className="bg-[#0B2142] hover:bg-[#143366] text-white font-medium py-2 px-4 rounded-lg text-sm transition"
+        >
+          Add User
+        </button>
+      </form>
+
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
@@ -29,31 +89,85 @@ export default async function AdminUsersPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td className="py-3.5 px-5 font-medium text-slate-800">{u.fullName}</td>
-                <td className="py-3.5 px-5 text-slate-600">{u.email || "-"}</td>
-                <td className="py-3.5 px-5 text-slate-600">{u.mobile || "-"}</td>
-                <td className="py-3.5 px-5">
-                  <span className="px-2.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">
-                    {u.role}
-                  </span>
-                </td>
-                <td className="py-3.5 px-5 text-right">
-                  {u.id !== session.userId && (
-                    <form action={deleteUserAction} className="inline">
+            {users.map((u) => {
+              const formId = `edit-user-${u.id}`;
+              return (
+                <tr key={u.id}>
+                  <td className="py-3 px-5">
+                    <input
+                      form={formId}
+                      type="text"
+                      name="fullName"
+                      defaultValue={u.fullName}
+                      required
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm text-slate-800"
+                    />
+                  </td>
+                  <td className="py-3 px-5 text-slate-600">{u.email || "-"}</td>
+                  <td className="py-3 px-5">
+                    <input
+                      form={formId}
+                      type="text"
+                      name="mobile"
+                      defaultValue={u.mobile || ""}
+                      placeholder="-"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm text-slate-700"
+                    />
+                  </td>
+                  <td className="py-3 px-5">
+                    <select
+                      form={formId}
+                      name="role"
+                      defaultValue={u.role}
+                      className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                    >
+                      <option value="MEMBER">MEMBER</option>
+                      <option value="COACH">COACH</option>
+                      <option value="ADMIN">ADMIN</option>
+                    </select>
+                  </td>
+                  <td className="py-3 px-5 text-right whitespace-nowrap">
+                    <AssignCoachButton
+                      userId={u.id}
+                      currentCoachId={u.coachId}
+                      coaches={coaches}
+                    />
+                    <Link
+                      href={`/admin/users/${u.id}`}
+                      title="View user"
+                      aria-label="View user"
+                      className="inline-flex items-center justify-center bg-blue-50 hover:bg-blue-100 text-blue-700 p-1.5 rounded-lg transition mr-2 align-middle"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Link>
+                    <form id={formId} action={updateUserAction} className="inline">
                       <input type="hidden" name="id" value={u.id} />
                       <button
                         type="submit"
-                        className="bg-red-50 hover:bg-red-100 text-red-600 font-medium py-1.5 px-3.5 rounded-lg text-xs transition"
+                        title="Save user"
+                        aria-label="Save user"
+                        className="inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 p-1.5 rounded-lg transition mr-2 align-middle"
                       >
-                        Delete
+                        <Save className="w-4 h-4" />
                       </button>
                     </form>
-                  )}
-                </td>
-              </tr>
-            ))}
+                    {u.id !== session.userId && (
+                      <form action={deleteUserAction} className="inline">
+                        <input type="hidden" name="id" value={u.id} />
+                        <button
+                          type="submit"
+                          title="Delete user"
+                          aria-label="Delete user"
+                          className="inline-flex items-center justify-center bg-red-50 hover:bg-red-100 text-red-600 p-1.5 rounded-lg transition align-middle"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </form>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
