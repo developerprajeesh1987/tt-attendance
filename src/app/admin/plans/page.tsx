@@ -36,6 +36,20 @@ export default async function AdminPlansPage() {
             className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700"
           />
         </div>
+        <div className="w-36">
+          <label htmlFor="new-plan-type" className="block text-xs font-medium text-slate-600 mb-1">
+            Type
+          </label>
+          <select
+            id="new-plan-type"
+            name="type"
+            defaultValue="MONTHLY"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700"
+          >
+            <option value="MONTHLY">Monthly</option>
+            <option value="HOURLY">Hourly</option>
+          </select>
+        </div>
         <button
           type="submit"
           className="bg-[#0B2142] hover:bg-[#143366] text-white font-medium py-2 px-4 rounded-lg text-sm transition"
@@ -66,6 +80,14 @@ export default async function AdminPlansPage() {
                       required
                       className="flex-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-800"
                     />
+                    <select
+                      name="type"
+                      defaultValue={plan.type}
+                      className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                    >
+                      <option value="MONTHLY">Monthly</option>
+                      <option value="HOURLY">Hourly</option>
+                    </select>
                     <button
                       type="submit"
                       className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-1.5 px-3.5 rounded-lg text-xs transition"

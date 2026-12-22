@@ -9,10 +9,11 @@ export async function createPlanAction(formData: FormData) {
   if (!session || session.role !== "ADMIN") throw new Error("Unauthorized");
 
   const name = String(formData.get("name") || "").trim();
+  const type = formData.get("type") === "HOURLY" ? "HOURLY" : "MONTHLY";
   if (!name) return;
 
   await prisma.membershipPlan.create({
-    data: { name },
+    data: { name, type },
   });
 
   revalidatePath("/admin/plans");
@@ -25,11 +26,12 @@ export async function updatePlanAction(formData: FormData) {
 
   const id = Number(formData.get("id"));
   const name = String(formData.get("name") || "").trim();
+  const type = formData.get("type") === "HOURLY" ? "HOURLY" : "MONTHLY";
   if (!id || !name) return;
 
   await prisma.membershipPlan.update({
     where: { id },
-    data: { name },
+    data: { name, type },
   });
 
   revalidatePath("/admin/plans");

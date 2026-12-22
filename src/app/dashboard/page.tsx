@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   CalendarCheck,
   User,
+  Users,
   LogOut,
   MapPin,
   Clock,
@@ -14,6 +15,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calcDurationMinutes, formatDuration, formatTime, getInitials } from "@/lib/format";
 import { checkOutAction } from "@/actions/attendance";
+import { approveCoachingSessionAction } from "@/actions/coaching";
 import { CheckInForm } from "@/components/CheckInForm";
 import { PlannedNoteForm } from "@/components/PlannedNoteForm";
 import { logoutAction } from "@/actions/auth";
@@ -49,7 +51,7 @@ export default async function MemberDashboardPage() {
     }));
 
   const now = new Date();
-  const [centres, plans, currentSubscription] = await Promise.all([
+  const [centres, plans, currentSubscription, coachingSessions] = await Promise.all([
     prisma.centre.findMany({
       orderBy: { id: "asc" },
     }),
@@ -64,6 +66,12 @@ export default async function MemberDashboardPage() {
           month: now.getMonth() + 1,
         },
       },
+      include: { plan: true },
+    }),
+    prisma.coachingSession.findMany({
+      where: { studentId: user.id },
+      include: { centre: { select: { name: true } } },
+      orderBy: { date: "desc" },
     }),
   ]);
 
@@ -98,20 +106,39 @@ export default async function MemberDashboardPage() {
               <LayoutDashboard className="w-4 h-4" />
               Dashboard
             </Link>
-            <Link
-              href="/dashboard/history"
-              className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
-            >
-              <CalendarCheck className="w-4 h-4" />
-              My Attendance
-            </Link>
+            {user.role === "ADMIN" ? (
+              <Link
+                href="/admin/live"
+                className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
+              >
+                <CalendarCheck className="w-4 h-4" />
+                Live Attendance
+              </Link>
+            ) : (
+              <Link
+                href="/dashboard/history"
+                className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
+              >
+                <CalendarCheck className="w-4 h-4" />
+                My Attendance
+              </Link>
+            )}
             <Link
               href="/"
               className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
             >
               <User className="w-4 h-4" />
-              Live Board
+              Public Board
             </Link>
+            {user.role === "COACH" && (
+              <Link
+                href="/dashboard/students"
+                className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
+              >
+                <Users className="w-4 h-4" />
+                Students
+              </Link>
+            )}
           </nav>
         </div>
 
@@ -157,7 +184,7 @@ export default async function MemberDashboardPage() {
               centres={centres}
               plans={plans}
               disabled={Boolean(activeSession) || centres.length === 0}
-              needsMonthlyPlan={!currentSubscription}
+              needsMonthlyPlan={!currentSubscription || currentSubscription.plan.type === "HOURLY"}
             />
           </div>
 
@@ -235,6 +262,59 @@ export default async function MemberDashboardPage() {
             <PlannedNoteForm centres={centres} defaultNote={todayPlannedNote} />
           </div>
         </div>
+
+        {/* Coaching Sessions */}
+        {coachingSessions.length > 0 && (
+          <div className="mt-8">
+            <h3 className="text-sm font-bold text-slate-800 mb-3">Coaching Sessions</h3>
+            <div className="bg-white border border-slate-200/90 rounded-xl overflow-hidden">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="py-3 px-5">Date</th>
+                    <th className="py-3 px-5">Centre</th>
+                    <th className="py-3 px-5">Status</th>
+                    <th className="py-3 px-5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {coachingSessions.map((cs) => (
+                    <tr key={cs.id}>
+                      <td className="py-3.5 px-5 text-slate-600">
+                        {cs.date.toLocaleDateString()}
+                      </td>
+                      <td className="py-3.5 px-5 text-slate-700">{cs.centre.name}</td>
+                      <td className="py-3.5 px-5">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                            cs.status === "COMPLETED"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {cs.status === "COMPLETED" ? "Completed" : "Pending Approval"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-5 text-right">
+                        {cs.status === "PENDING_APPROVAL" && (
+                          <form action={approveCoachingSessionAction} className="inline">
+                            <input type="hidden" name="id" value={cs.id} />
+                            <button
+                              type="submit"
+                              className="bg-[#22A05B] hover:bg-emerald-700 text-white font-medium py-1.5 px-3.5 rounded-lg text-xs transition"
+                            >
+                              Approve
+                            </button>
+                          </form>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

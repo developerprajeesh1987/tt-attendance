@@ -14,7 +14,7 @@ export default function LoginPage() {
       <div className="bg-white w-full max-w-[420px] rounded-2xl shadow-sm border border-slate-200/90 p-8 sm:p-10">
         <div className="flex flex-col items-center text-center mb-8">
           <LogoIcon className="w-12 h-12 text-[#0B2142] mb-3" />
-          <h1 className="text-xl font-bold text-[#0B2142]">Table Tennis Centre</h1>
+          <h1 className="text-xl font-bold text-[#0B2142]">GSK Ping Pong Centre</h1>
           <p className="text-sm text-slate-500 mt-1">Login to your account</p>
         </div>
 

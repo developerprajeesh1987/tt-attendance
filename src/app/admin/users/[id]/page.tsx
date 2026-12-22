@@ -28,6 +28,13 @@ export default async function AdminUserDetailPage({
         select: { id: true, fullName: true, role: true },
         orderBy: { fullName: "asc" },
       },
+      coachSessions: {
+        include: {
+          student: { select: { fullName: true } },
+          centre: { select: { name: true } },
+        },
+        orderBy: { date: "desc" },
+      },
     },
   });
   if (!user) notFound();
@@ -112,6 +119,56 @@ export default async function AdminUserDetailPage({
           )}
         </div>
       </div>
+
+      {user.role === "COACH" && (
+        <div className="mt-8 bg-white rounded-xl border border-slate-200 overflow-hidden max-w-3xl">
+          <div className="px-6 py-4 border-b border-slate-200">
+            <h2 className="text-sm font-bold text-slate-800">Coaching Sessions</h2>
+          </div>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th className="py-3 px-5">Date</th>
+                <th className="py-3 px-5">User</th>
+                <th className="py-3 px-5">Centre</th>
+                <th className="py-3 px-5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {user.coachSessions.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-slate-400">
+                    No coaching sessions conducted yet.
+                  </td>
+                </tr>
+              ) : (
+                user.coachSessions.map((cs) => (
+                  <tr key={cs.id}>
+                    <td className="py-3.5 px-5 text-slate-600">
+                      {cs.date.toLocaleDateString()}
+                    </td>
+                    <td className="py-3.5 px-5 font-medium text-slate-800">
+                      {cs.student.fullName}
+                    </td>
+                    <td className="py-3.5 px-5 text-slate-700">{cs.centre.name}</td>
+                    <td className="py-3.5 px-5">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          cs.status === "COMPLETED"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {cs.status === "COMPLETED" ? "Completed" : "Pending Approval"}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </AdminShell>
   );
 }

@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   MEMBER
   COACH
+  OFFICE_ADMIN
   ADMIN
 }
 
@@ -28,6 +29,7 @@ model Centre {
   updatedAt DateTime            @updatedAt
   users     User[]
   sessions  AttendanceSession[]
+  coachingSessions CoachingSession[]
 }
 
 model User {
@@ -49,6 +51,8 @@ model User {
   updatedAt       DateTime            @updatedAt
   sessions        AttendanceSession[]
   subscriptions   MonthlySubscription[]
+  coachSessions   CoachingSession[]     @relation("CoachSessions")
+  studentSessions CoachingSession[]     @relation("StudentSessions")
 }
 
 model AttendanceSession {
@@ -64,9 +68,15 @@ model AttendanceSession {
   @@index([userId, checkedInAt])
 }
 
+enum PlanType {
+  MONTHLY
+  HOURLY
+}
+
 model MembershipPlan {
   id            Int                   @id @default(autoincrement())
   name          String                @unique
+  type          PlanType              @default(MONTHLY)
   createdAt     DateTime              @default(now())
   updatedAt     DateTime              @updatedAt
   subscriptions MonthlySubscription[]
@@ -84,4 +94,26 @@ model MonthlySubscription {
 
   @@unique([userId, year, month])
   @@index([year, month])
+}
+
+enum CoachingSessionStatus {
+  PENDING_APPROVAL
+  COMPLETED
+}
+
+model CoachingSession {
+  id        Int                   @id @default(autoincrement())
+  date      DateTime
+  coachId   Int
+  coach     User                  @relation("CoachSessions", fields: [coachId], references: [id], onDelete: Cascade)
+  studentId Int
+  student   User                  @relation("StudentSessions", fields: [studentId], references: [id], onDelete: Cascade)
+  centreId  Int
+  centre    Centre                @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  status    CoachingSessionStatus @default(PENDING_APPROVAL)
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  @@index([coachId, date])
+  @@index([studentId, date])
 }

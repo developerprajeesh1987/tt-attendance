@@ -10,7 +10,7 @@ export const COOKIE_NAME = "tt_session";
 export interface SessionPayload {
   userId: number;
   fullName: string;
-  role: "MEMBER" | "COACH" | "ADMIN";
+  role: "MEMBER" | "COACH" | "OFFICE_ADMIN" | "ADMIN";
   centreId: number | null;
 }
 

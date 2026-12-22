@@ -45,6 +45,7 @@ export async function checkInAction(formData: FormData) {
         month,
       },
     },
+    include: { plan: true },
   });
 
   if (!existingSubscription) {
@@ -61,6 +62,14 @@ export async function checkInAction(formData: FormData) {
         month,
       },
     });
+  } else if (existingSubscription.plan.type === "HOURLY") {
+    const planId = Number(formData.get("planId"));
+    if (Number.isInteger(planId) && planId > 0 && planId !== existingSubscription.planId) {
+      await prisma.monthlySubscription.update({
+        where: { id: existingSubscription.id },
+        data: { planId },
+      });
+    }
   }
 
   await prisma.attendanceSession.create({

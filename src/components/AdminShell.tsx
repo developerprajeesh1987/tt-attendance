@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, Users, BarChart3, Radio, LogOut, CreditCard } from "lucide-react";
+import { Building2, Users, BarChart3, Radio, LogOut, CreditCard, LayoutDashboard } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 import { LogoIcon } from "@/components/LogoIcon";
 
@@ -11,6 +11,7 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const navItems = [
+    { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { key: "live", label: "Live Attendance", href: "/admin/live", icon: Radio },
     { key: "centres", label: "Centres", href: "/admin/centres", icon: Building2 },
     { key: "users", label: "Users", href: "/admin/users", icon: Users },

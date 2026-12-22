@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 
 function parseRole(raw: FormDataEntryValue | null): Role {
   const val = String(raw || "").toUpperCase();
-  if (val === "ADMIN" || val === "COACH" || val === "MEMBER") {
+  if (val === "ADMIN" || val === "COACH" || val === "OFFICE_ADMIN" || val === "MEMBER") {
     return val as Role;
   }
   return Role.MEMBER;
@@ -19,6 +19,7 @@ export async function createUserAction(formData: FormData) {
   if (!session || session.role !== "ADMIN") throw new Error("Unauthorized");
 
   const fullName = String(formData.get("fullName") || "").trim();
+  const email = String(formData.get("email") || "").trim() || null;
   const mobile = String(formData.get("mobile") || "").trim() || null;
   const role = parseRole(formData.get("role"));
 
@@ -29,6 +30,7 @@ export async function createUserAction(formData: FormData) {
   await prisma.user.create({
     data: {
       fullName,
+      email,
       mobile,
       role,
       passwordHash,

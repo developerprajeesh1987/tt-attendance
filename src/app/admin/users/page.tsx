@@ -9,16 +9,34 @@ import { createUserAction, updateUserAction, deleteUserAction } from "@/actions/
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminUsersPage() {
+const PAGE_SIZE = 25;
+
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const session = await getSession();
   if (!session || session.role !== "ADMIN") redirect("/login");
 
-  const users = await prisma.user.findMany({
-    orderBy: { id: "asc" },
-  });
-  const coaches = users
-    .filter((u) => u.role === "COACH")
-    .map((c) => ({ id: c.id, fullName: c.fullName }));
+  const params = await searchParams;
+  const requestedPage = Number(params.page) || 1;
+  const totalUsers = await prisma.user.count();
+  const totalPages = Math.max(1, Math.ceil(totalUsers / PAGE_SIZE));
+  const currentPage = Math.min(Math.max(1, requestedPage), totalPages);
+
+  const [users, coaches] = await Promise.all([
+    prisma.user.findMany({
+      orderBy: { id: "asc" },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    prisma.user.findMany({
+      where: { role: "COACH" },
+      select: { id: true, fullName: true },
+      orderBy: { fullName: "asc" },
+    }),
+  ]);
 
   return (
     <AdminShell activeTab="users">
@@ -39,6 +57,18 @@ export default async function AdminUsersPage() {
             type="text"
             required
             placeholder="Full name"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700"
+          />
+        </div>
+        <div className="flex-1 min-w-[180px]">
+          <label htmlFor="new-user-email" className="block text-xs font-medium text-slate-600 mb-1">
+            Email
+          </label>
+          <input
+            id="new-user-email"
+            name="email"
+            type="email"
+            placeholder="Email address"
             className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700"
           />
         </div>
@@ -66,6 +96,7 @@ export default async function AdminUsersPage() {
           >
             <option value="MEMBER">MEMBER</option>
             <option value="COACH">COACH</option>
+            <option value="OFFICE_ADMIN">OFFICE_ADMIN</option>
             <option value="ADMIN">ADMIN</option>
           </select>
         </div>
@@ -123,6 +154,7 @@ export default async function AdminUsersPage() {
                     >
                       <option value="MEMBER">MEMBER</option>
                       <option value="COACH">COACH</option>
+                      <option value="OFFICE_ADMIN">OFFICE_ADMIN</option>
                       <option value="ADMIN">ADMIN</option>
                     </select>
                   </td>
@@ -171,6 +203,40 @@ export default async function AdminUsersPage() {
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
+          <span>
+            Page {currentPage} of {totalPages} ({totalUsers} users)
+          </span>
+          <div className="flex items-center gap-2">
+            {currentPage > 1 ? (
+              <Link
+                href={`/admin/users?page=${currentPage - 1}`}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium"
+              >
+                Previous
+              </Link>
+            ) : (
+              <span className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed">
+                Previous
+              </span>
+            )}
+            {currentPage < totalPages ? (
+              <Link
+                href={`/admin/users?page=${currentPage + 1}`}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium"
+              >
+                Next
+              </Link>
+            ) : (
+              <span className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed">
+                Next
+              </span>
+            )}
+          </div>
+        </div>
+      )}
     </AdminShell>
   );
 }
