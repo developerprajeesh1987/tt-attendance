@@ -6,12 +6,18 @@ import { Role } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-function parseRole(raw: FormDataEntryValue | null): Role {
-  const val = String(raw || "").toUpperCase();
-  if (val === "ADMIN" || val === "COACH" || val === "OFFICE_ADMIN" || val === "MEMBER") {
-    return val as Role;
-  }
-  return Role.MEMBER;
+const VALID_ROLES = new Set<Role>([
+  Role.MEMBER,
+  Role.COACH,
+  Role.OFFICE_ADMIN,
+  Role.ADMIN,
+]);
+
+function parseRoles(rawValues: FormDataEntryValue[]): Role[] {
+  const parsed = rawValues
+    .map((v) => String(v || "").toUpperCase() as Role)
+    .filter((r) => VALID_ROLES.has(r));
+  return parsed.length > 0 ? Array.from(new Set(parsed)) : [Role.MEMBER];
 }
 
 export async function createUserAction(formData: FormData) {
@@ -21,7 +27,7 @@ export async function createUserAction(formData: FormData) {
   const fullName = String(formData.get("fullName") || "").trim();
   const email = String(formData.get("email") || "").trim() || null;
   const mobile = String(formData.get("mobile") || "").trim() || null;
-  const role = parseRole(formData.get("role"));
+  const roles = parseRoles(formData.getAll("roles"));
 
   if (!fullName) return;
 
@@ -32,7 +38,8 @@ export async function createUserAction(formData: FormData) {
       fullName,
       email,
       mobile,
-      role,
+      role: roles[0],
+      roles,
       passwordHash,
     },
   });
@@ -48,7 +55,7 @@ export async function updateUserAction(formData: FormData) {
   const id = Number(formData.get("id"));
   const fullName = String(formData.get("fullName") || "").trim();
   const mobile = String(formData.get("mobile") || "").trim() || null;
-  const role = parseRole(formData.get("role"));
+  const roles = parseRoles(formData.getAll("roles"));
 
   if (!id || !fullName) return;
 
@@ -57,7 +64,8 @@ export async function updateUserAction(formData: FormData) {
     data: {
       fullName,
       mobile,
-      role,
+      role: roles[0],
+      roles,
     },
   });
 

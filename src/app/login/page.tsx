@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Mail, Lock } from "lucide-react";
-import { loginAction } from "@/actions/auth";
+import { loginAction, selectRoleAction } from "@/actions/auth";
 import { LogoIcon } from "@/components/LogoIcon";
 
 export default function LoginPage() {
   const [state, formAction, isPending] = useActionState(loginAction, null);
+  const [selectedRole, setSelectedRole] = useState<string>("");
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] flex flex-col items-center justify-center p-4">
@@ -90,6 +91,62 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
+
+      {state?.selectRole && state.roles && state.roles.length > 1 && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="select-role-title"
+        >
+          <div className="bg-white rounded-xl shadow-lg border border-slate-200 max-w-sm w-full p-6 space-y-4">
+            <div>
+              <h2 id="select-role-title" className="text-base font-bold text-slate-800">
+                Select Role for This Session
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                Choose which role you want to use for this session.
+              </p>
+            </div>
+
+            <form action={selectRoleAction} className="space-y-4">
+              <input type="hidden" name="remember" value={String(Boolean(state.remember))} />
+              <div className="space-y-2">
+                {state.roles.map((r: string) => {
+                  const active = (selectedRole || state.roles[0]) === r;
+                  return (
+                    <label
+                      key={r}
+                      className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition ${
+                        active
+                          ? "border-[#1D63DC] bg-blue-50/60"
+                          : "border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="role"
+                        value={r}
+                        checked={active}
+                        onChange={(e) => setSelectedRole(e.target.value)}
+                        className="accent-[#1D63DC]"
+                      />
+                      <span className="text-sm font-medium text-slate-800">{r}</span>
+                    </label>
+                  );
+                })}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-[#1D63DC] hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg text-sm transition"
+              >
+                Continue
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

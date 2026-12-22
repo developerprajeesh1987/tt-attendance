@@ -9,7 +9,8 @@ import { createUserAction, updateUserAction, deleteUserAction } from "@/actions/
 
 export const dynamic = "force-dynamic";
 
-const PAGE_SIZE = 25;
+const ALL_ROLES = ["MEMBER", "COACH", "OFFICE_ADMIN", "ADMIN"] as const;
+const PAGE_SIZE = 100;
 
 export default async function AdminUsersPage({
   searchParams,
@@ -32,7 +33,9 @@ export default async function AdminUsersPage({
       take: PAGE_SIZE,
     }),
     prisma.user.findMany({
-      where: { role: "COACH" },
+      where: {
+        OR: [{ role: "COACH" }, { roles: { has: "COACH" } }],
+      },
       select: { id: true, fullName: true },
       orderBy: { fullName: "asc" },
     }),
@@ -84,21 +87,24 @@ export default async function AdminUsersPage({
             className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700"
           />
         </div>
-        <div className="w-36">
-          <label htmlFor="new-user-role" className="block text-xs font-medium text-slate-600 mb-1">
-            Role
-          </label>
-          <select
-            id="new-user-role"
-            name="role"
-            defaultValue="MEMBER"
-            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700"
-          >
-            <option value="MEMBER">MEMBER</option>
-            <option value="COACH">COACH</option>
-            <option value="OFFICE_ADMIN">OFFICE_ADMIN</option>
-            <option value="ADMIN">ADMIN</option>
-          </select>
+        <div>
+          <span className="block text-xs font-medium text-slate-600 mb-1.5">
+            Roles
+          </span>
+          <div className="flex flex-wrap items-center gap-3 py-1.5">
+            {ALL_ROLES.map((r) => (
+              <label key={r} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="roles"
+                  value={r}
+                  defaultChecked={r === "MEMBER"}
+                  className="accent-[#0B2142]"
+                />
+                {r}
+              </label>
+            ))}
+          </div>
         </div>
         <button
           type="submit"
@@ -146,17 +152,28 @@ export default async function AdminUsersPage({
                     />
                   </td>
                   <td className="py-3 px-5">
-                    <select
-                      form={formId}
-                      name="role"
-                      defaultValue={u.role}
-                      className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700"
-                    >
-                      <option value="MEMBER">MEMBER</option>
-                      <option value="COACH">COACH</option>
-                      <option value="OFFICE_ADMIN">OFFICE_ADMIN</option>
-                      <option value="ADMIN">ADMIN</option>
-                    </select>
+                    <div className="flex flex-wrap gap-2">
+                      {ALL_ROLES.map((r) => {
+                        const checked =
+                          u.roles.length > 0 ? u.roles.includes(r) : u.role === r;
+                        return (
+                          <label
+                            key={r}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 cursor-pointer"
+                          >
+                            <input
+                              form={formId}
+                              type="checkbox"
+                              name="roles"
+                              value={r}
+                              defaultChecked={checked}
+                              className="accent-[#0B2142]"
+                            />
+                            {r}
+                          </label>
+                        );
+                      })}
+                    </div>
                   </td>
                   <td className="py-3 px-5 text-right whitespace-nowrap">
                     <AssignCoachButton

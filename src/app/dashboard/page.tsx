@@ -106,7 +106,7 @@ export default async function MemberDashboardPage() {
               <LayoutDashboard className="w-4 h-4" />
               Dashboard
             </Link>
-            {user.role === "ADMIN" ? (
+            {session.role === "ADMIN" ? (
               <Link
                 href="/admin/live"
                 className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
@@ -130,7 +130,7 @@ export default async function MemberDashboardPage() {
               <User className="w-4 h-4" />
               Public Board
             </Link>
-            {user.role === "COACH" && (
+            {session.role === "COACH" && (
               <Link
                 href="/dashboard/students"
                 className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
@@ -185,7 +185,7 @@ export default async function MemberDashboardPage() {
               plans={plans}
               disabled={Boolean(activeSession) || centres.length === 0}
               needsMonthlyPlan={
-                user.role === "MEMBER" &&
+                session.role === "MEMBER" &&
                 (!currentSubscription || currentSubscription.plan.type === "HOURLY")
               }
             />

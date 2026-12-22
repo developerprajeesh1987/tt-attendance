@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { COOKIE_NAME, SessionPayload, signSession } from "@/lib/auth";
+import { COOKIE_NAME, SessionPayload, signSession, getSession } from "@/lib/auth";
 
 async function setSessionCookie(payload: SessionPayload, remember = false) {
   const token = await signSession(payload, remember);
@@ -54,17 +54,57 @@ export async function loginAction(prevState: { error?: string } | null, formData
     return { error: "Invalid email/mobile or password." };
   }
 
+  const userRoles = user.roles.length > 0 ? user.roles : [user.role];
+
   await setSessionCookie(
     {
       userId: user.id,
       fullName: user.fullName,
-      role: user.role,
+      role: userRoles[0],
       centreId: user.defaultCentreId,
     },
     remember
   );
 
-  redirect(user.role === "ADMIN" ? "/admin/live" : "/dashboard");
+  if (userRoles.length > 1) {
+    return {
+      selectRole: true,
+      roles: userRoles,
+      remember,
+    };
+  }
+
+  redirect(userRoles[0] === "ADMIN" ? "/admin/live" : "/dashboard");
+}
+
+export async function selectRoleAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) redirect("/login");
+
+  const chosenRole = String(formData.get("role") || "").toUpperCase();
+  const remember = formData.get("remember") === "true";
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { id: true, fullName: true, role: true, roles: true, defaultCentreId: true },
+  });
+
+  if (!user) redirect("/login");
+
+  const userRoles = user.roles.length > 0 ? user.roles : [user.role];
+  const activeRole = userRoles.find((r) => r === chosenRole) ?? userRoles[0];
+
+  await setSessionCookie(
+    {
+      userId: user.id,
+      fullName: user.fullName,
+      role: activeRole,
+      centreId: user.defaultCentreId,
+    },
+    remember
+  );
+
+  redirect(activeRole === "ADMIN" ? "/admin/live" : "/dashboard");
 }
 
 export async function registerAction(prevState: { error?: string } | null, formData: FormData) {

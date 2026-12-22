@@ -39,6 +39,7 @@ model User {
   mobile          String?             @unique
   passwordHash    String
   role            Role                @default(MEMBER)
+  roles           Role[]              @default([MEMBER])
   defaultCentreId Int?
   defaultCentre   Centre?             @relation(fields: [defaultCentreId], references: [id])
   plannedNote     String?
