@@ -184,7 +184,10 @@ export default async function MemberDashboardPage() {
               centres={centres}
               plans={plans}
               disabled={Boolean(activeSession) || centres.length === 0}
-              needsMonthlyPlan={!currentSubscription || currentSubscription.plan.type === "HOURLY"}
+              needsMonthlyPlan={
+                user.role === "MEMBER" &&
+                (!currentSubscription || currentSubscription.plan.type === "HOURLY")
+              }
             />
           </div>
 
@@ -256,7 +259,7 @@ export default async function MemberDashboardPage() {
         <div className="mt-8">
           <h3 className="text-sm font-bold text-slate-800">Planning to come?</h3>
           <p className="text-xs text-slate-500 mt-1 mb-3">
-            Let others know you are planning to come
+            Let others know which centre you're planning to visit.
           </p>
           <div className="bg-white border border-slate-200/90 rounded-xl p-5">
             <PlannedNoteForm centres={centres} defaultNote={todayPlannedNote} />

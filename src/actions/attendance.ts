@@ -33,42 +33,44 @@ export async function checkInAction(formData: FormData) {
     targetCentreId = firstCentre?.id || 1;
   }
 
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
+  if (session.role === "MEMBER") {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
 
-  const existingSubscription = await prisma.monthlySubscription.findUnique({
-    where: {
-      userId_year_month: {
-        userId: session.userId,
-        year,
-        month,
+    const existingSubscription = await prisma.monthlySubscription.findUnique({
+      where: {
+        userId_year_month: {
+          userId: session.userId,
+          year,
+          month,
+        },
       },
-    },
-    include: { plan: true },
-  });
-
-  if (!existingSubscription) {
-    const planId = Number(formData.get("planId"));
-    if (!Number.isInteger(planId) || planId <= 0) {
-      throw new Error("Please select your membership plan for this month");
-    }
-
-    await prisma.monthlySubscription.create({
-      data: {
-        userId: session.userId,
-        planId,
-        year,
-        month,
-      },
+      include: { plan: true },
     });
-  } else if (existingSubscription.plan.type === "HOURLY") {
-    const planId = Number(formData.get("planId"));
-    if (Number.isInteger(planId) && planId > 0 && planId !== existingSubscription.planId) {
-      await prisma.monthlySubscription.update({
-        where: { id: existingSubscription.id },
-        data: { planId },
+
+    if (!existingSubscription) {
+      const planId = Number(formData.get("planId"));
+      if (!Number.isInteger(planId) || planId <= 0) {
+        throw new Error("Please select your membership plan for this month");
+      }
+
+      await prisma.monthlySubscription.create({
+        data: {
+          userId: session.userId,
+          planId,
+          year,
+          month,
+        },
       });
+    } else if (existingSubscription.plan.type === "HOURLY") {
+      const planId = Number(formData.get("planId"));
+      if (Number.isInteger(planId) && planId > 0 && planId !== existingSubscription.planId) {
+        await prisma.monthlySubscription.update({
+          where: { id: existingSubscription.id },
+          data: { planId },
+        });
+      }
     }
   }
 

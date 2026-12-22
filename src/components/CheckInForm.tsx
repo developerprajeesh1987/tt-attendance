@@ -57,29 +57,39 @@ export function CheckInForm({
 
   return (
     <>
-      <form onSubmit={handleFormSubmit} className="flex items-center gap-3">
-        <select
-          name="centreId"
-          aria-label="Select centre"
-          value={centreId}
-          onChange={(e) => setCentreId(e.target.value)}
-          disabled={disabled || isPending}
-          className="flex-1 min-w-0 bg-white border border-emerald-200 rounded-lg px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#22A05B] disabled:opacity-45 disabled:cursor-not-allowed"
-        >
-          {centres.length === 0 ? (
-            <option value="">No centres</option>
-          ) : (
-            centres.map((centre) => (
-              <option key={centre.id} value={centre.id}>
-                {centre.name}
-              </option>
-            ))
-          )}
-        </select>
+      <form onSubmit={handleFormSubmit} className="flex items-end gap-3">
+        <div className="flex-1 min-w-0">
+          <label
+            htmlFor="centreId"
+            className="block text-xs text-slate-500 mb-1"
+          >
+            Select a centre
+          </label>
+          <select
+            id="centreId"
+            name="centreId"
+            aria-label="Select centre"
+            value={centreId}
+            onChange={(e) => setCentreId(e.target.value)}
+            disabled={disabled || isPending}
+            className="w-full bg-white border border-emerald-200 rounded-lg px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#22A05B] disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            {centres.length === 0 ? (
+              <option value="">No centres</option>
+            ) : (
+              centres.map((centre) => (
+                <option key={centre.id} value={centre.id}>
+                  {centre.name}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
         <button
           type="submit"
           disabled={disabled || isPending}
-          className="flex-1 bg-[#22A05B] hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-medium py-2.5 px-4 rounded-lg text-sm transition whitespace-nowrap"
+          className="bg-[#22A05B] hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-medium py-2.5 px-4 rounded-lg text-sm transition whitespace-nowrap"
         >
           {isPending ? "Checking In..." : "Check In"}
         </button>

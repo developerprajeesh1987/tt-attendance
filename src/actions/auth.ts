@@ -68,6 +68,7 @@ export async function loginAction(prevState: { error?: string } | null, formData
 }
 
 export async function registerAction(prevState: { error?: string } | null, formData: FormData) {
+  const fullName = String(formData.get("fullName") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
 
@@ -96,7 +97,7 @@ export async function registerAction(prevState: { error?: string } | null, formD
 
   const user = await prisma.user.create({
     data: {
-      fullName: formatNameFromEmail(email),
+      fullName: fullName || formatNameFromEmail(email),
       email,
       passwordHash,
       role: "MEMBER",
