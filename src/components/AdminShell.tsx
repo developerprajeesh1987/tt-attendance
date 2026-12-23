@@ -41,10 +41,10 @@ export function AdminShell({
         </div>
       </header>
 
-      <div className="flex flex-1">
-        {/* Left Sidebar */}
-        <aside className="w-56 bg-[#0B2142] text-white flex flex-col justify-between p-4 shrink-0">
-          <nav className="space-y-1 text-sm">
+      <div className="flex flex-1 flex-col md:flex-row min-w-0">
+        {/* Left Sidebar / Mobile Nav */}
+        <aside className="w-full md:w-56 bg-[#0B2142] text-white flex flex-row md:flex-col justify-between items-center md:items-stretch p-2.5 md:p-4 shrink-0 gap-2 overflow-x-auto">
+          <nav className="flex flex-row md:flex-col gap-1 text-sm">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.key;
@@ -52,32 +52,32 @@ export function AdminShell({
                 <Link
                   key={item.key}
                   href={item.href}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition ${
+                  className={`flex items-center gap-2 md:gap-3 px-3 py-2 md:px-3.5 md:py-2.5 rounded-lg transition whitespace-nowrap ${
                     isActive
                       ? "bg-[#1B3B6F] text-white font-medium"
                       : "text-slate-300 hover:bg-white/5"
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 shrink-0" />
                   {item.label}
                 </Link>
               );
             })}
           </nav>
 
-          <form action={logoutAction}>
+          <form action={logoutAction} className="shrink-0">
             <button
               type="submit"
-              className="w-full flex items-center gap-3 text-slate-300 hover:text-white px-3.5 py-2.5 text-sm transition"
+              className="w-full flex items-center gap-2 md:gap-3 text-slate-300 hover:text-white px-3 py-2 md:px-3.5 md:py-2.5 text-sm transition whitespace-nowrap"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 shrink-0" />
               Logout
             </button>
           </form>
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 p-6 sm:p-8">{children}</main>
+        <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 overflow-x-auto">{children}</main>
       </div>
     </div>
   );

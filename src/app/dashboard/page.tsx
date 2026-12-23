@@ -89,16 +89,16 @@ export default async function MemberDashboardPage() {
       : "";
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC]">
-      {/* Left Sidebar */}
-      <aside className="w-60 bg-[#0B2142] text-white flex flex-col justify-between p-4 shrink-0">
-        <div>
-          <div className="flex items-center gap-2.5 px-2 py-3 mb-6">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC]">
+      {/* Left Sidebar / Mobile Nav */}
+      <aside className="w-full md:w-60 bg-[#0B2142] text-white flex flex-row md:flex-col justify-between items-center md:items-stretch p-3 md:p-4 shrink-0 gap-2 overflow-x-auto">
+        <div className="flex flex-row md:flex-col items-center md:items-stretch gap-2 md:gap-0">
+          <div className="hidden md:flex items-center gap-2.5 px-2 py-3 mb-6">
             <LogoIcon className="w-7 h-7 text-white" />
             <span className="font-semibold text-sm">Table Tennis Centre</span>
           </div>
 
-          <nav className="space-y-1 text-sm">
+          <nav className="flex flex-row md:flex-col gap-1 text-sm">
             <Link
               href="/dashboard"
               className="flex items-center gap-3 bg-[#1B3B6F] text-white px-3.5 py-2.5 rounded-lg font-medium"
@@ -142,19 +142,19 @@ export default async function MemberDashboardPage() {
           </nav>
         </div>
 
-        <form action={logoutAction}>
+        <form action={logoutAction} className="shrink-0">
           <button
             type="submit"
-            className="w-full flex items-center gap-3 text-slate-300 hover:text-white px-3.5 py-2.5 text-sm transition"
+            className="w-full flex items-center gap-2 md:gap-3 text-slate-300 hover:text-white px-3 py-2 md:px-3.5 md:py-2.5 text-sm transition whitespace-nowrap"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4 shrink-0" />
             Logout
           </button>
         </form>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-6 sm:p-10 max-w-5xl">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-10 max-w-5xl">
         <div className="flex items-start justify-between mb-8">
           <div>
             <h1 className="text-2xl font-bold text-slate-800">Welcome, {firstName}!</h1>
