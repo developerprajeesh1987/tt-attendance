@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, CalendarCheck, User, LogOut } from "lucide-react";
+import { LayoutDashboard, CalendarCheck, User, UserCircle, LogOut } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calcDurationMinutes, formatDuration, formatTime } from "@/lib/format";
 import { logoutAction } from "@/actions/auth";
 import { LogoIcon } from "@/components/LogoIcon";
+import { SidebarFrame } from "@/components/SidebarFrame";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +22,10 @@ export default async function MemberHistoryPage() {
   });
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC]">
-      <aside className="w-60 bg-[#0B2142] text-white flex flex-col justify-between p-4 shrink-0">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC]">
+      <SidebarFrame>
         <div>
-          <div className="flex items-center gap-2.5 px-2 py-3 mb-6">
+          <div className="hidden md:flex items-center gap-2.5 px-2 py-3 mb-6">
             <LogoIcon className="w-7 h-7 text-white" />
             <span className="font-semibold text-sm">Table Tennis Centre</span>
           </div>
@@ -42,6 +43,12 @@ export default async function MemberHistoryPage() {
               <CalendarCheck className="w-4 h-4" /> My Attendance
             </Link>
             <Link
+              href="/dashboard/profile"
+              className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg"
+            >
+              <UserCircle className="w-4 h-4" /> Profile
+            </Link>
+            <Link
               href="/"
               className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg"
             >
@@ -57,9 +64,9 @@ export default async function MemberHistoryPage() {
             <LogOut className="w-4 h-4" /> Logout
           </button>
         </form>
-      </aside>
+      </SidebarFrame>
 
-      <main className="flex-1 p-8 max-w-5xl">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 max-w-5xl">
         <h1 className="text-xl font-bold text-slate-800 mb-6">My Attendance History</h1>
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <table className="w-full text-left text-sm">

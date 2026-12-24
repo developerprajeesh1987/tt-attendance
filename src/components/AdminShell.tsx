@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Building2, Users, BarChart3, Radio, LogOut, CreditCard, LayoutDashboard } from "lucide-react";
+import { Building2, Users, BarChart3, Radio, LogOut, CreditCard, LayoutDashboard, UserCircle } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 import { LogoIcon } from "@/components/LogoIcon";
+import { SidebarFrame } from "@/components/SidebarFrame";
 
 export function AdminShell({
   activeTab,
@@ -17,6 +18,7 @@ export function AdminShell({
     { key: "users", label: "Users", href: "/admin/users", icon: Users },
     { key: "plans", label: "Membership plans", href: "/admin/plans", icon: CreditCard },
     { key: "reports", label: "Reports", href: "/admin/reports", icon: BarChart3 },
+    { key: "profile", label: "Profile", href: "/dashboard/profile", icon: UserCircle },
   ] as const;
 
   return (
@@ -43,8 +45,8 @@ export function AdminShell({
 
       <div className="flex flex-1 flex-col md:flex-row min-w-0">
         {/* Left Sidebar / Mobile Nav */}
-        <aside className="w-full md:w-56 bg-[#0B2142] text-white flex flex-row md:flex-col justify-between items-center md:items-stretch p-2.5 md:p-4 shrink-0 gap-2 overflow-x-auto">
-          <nav className="flex flex-row md:flex-col gap-1 text-sm">
+        <SidebarFrame widthClass="md:w-56" showBrand={false}>
+          <nav className="flex flex-col gap-1 text-sm">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.key;
@@ -74,7 +76,7 @@ export function AdminShell({
               Logout
             </button>
           </form>
-        </aside>
+        </SidebarFrame>
 
         {/* Main Content */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 overflow-x-auto">{children}</main>

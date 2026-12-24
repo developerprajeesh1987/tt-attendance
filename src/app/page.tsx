@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { UserCheck, MapPin, Users, LogOut } from "lucide-react";
+import { MapPin, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
 import { calcDurationMinutes, getInitials } from "@/lib/format";
 import { LiveTable } from "@/components/LiveTable";
 import { LogoIcon } from "@/components/LogoIcon";
+import { PublicNav } from "@/components/PublicNav";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,10 @@ export default async function PublicLivePage() {
     initials: getInitials(s.user.fullName),
     checkedInAt: s.checkedInAt.toISOString(),
     checkedOutAt: s.checkedOutAt ? s.checkedOutAt.toISOString() : null,
-    durationMinutes: calcDurationMinutes(s.checkedInAt, s.checkedOutAt ?? undefined),
+    durationMinutes: calcDurationMinutes(
+      s.checkedInAt,
+      s.checkedOutAt ?? undefined,
+    ),
   }));
 
   // Only currently active sessions (checkedOutAt === null) for the centre cards
@@ -60,10 +64,10 @@ export default async function PublicLivePage() {
 
   const centreSummaries = centres.map((centre) => {
     const centreSessions = activeSessions.filter(
-      (s) => s.centreId === centre.id
+      (s) => s.centreId === centre.id,
     );
     const centrePlanned = plannedUsers.filter(
-      (u) => u.plannedCentreId === centre.id
+      (u) => u.plannedCentreId === centre.id,
     );
 
     return {
@@ -86,7 +90,7 @@ export default async function PublicLivePage() {
   return (
     <div className="min-h-screen bg-[#F4F6F9]">
       {/* Top Navbar */}
-      <header className="bg-[#0B2142] text-white border-b border-white/10">
+      <header className="relative bg-[#0B2142] text-white border-b border-white/10">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
             <LogoIcon className="w-8 h-8 text-white" />
@@ -96,44 +100,7 @@ export default async function PublicLivePage() {
             </div>
           </Link>
 
-          <nav className="flex items-center gap-7 text-sm">
-            {session ? (
-              <Link href="/dashboard" className="text-slate-300 hover:text-white transition">
-                Dashboard
-              </Link>
-            ) : (
-              <Link href="/" className="text-slate-300 hover:text-white transition">
-                Home
-              </Link>
-            )}
-            <Link
-              href="/"
-              className="text-white font-medium border-b-2 border-[#3B82F6] py-5"
-            >
-              Attendance (Live)
-            </Link>
-            {session ? (
-              <form action={logoutAction}>
-                <button
-                  type="submit"
-                  className="text-slate-300 hover:text-white flex items-center gap-1.5 transition"
-                  title="Logout"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">Logout</span>
-                </button>
-              </form>
-            ) : (
-              <Link
-                href="/login"
-                className="text-slate-300 hover:text-white flex items-center gap-1.5 transition"
-                title="Member / Admin Login"
-              >
-                <UserCheck className="w-4 h-4" />
-                <span className="hidden sm:inline">Login</span>
-              </Link>
-            )}
-          </nav>
+          <PublicNav loggedIn={Boolean(session)} logoutAction={logoutAction} />
         </div>
       </header>
 
@@ -141,7 +108,9 @@ export default async function PublicLivePage() {
       <section className="relative bg-gradient-to-br from-[#081933] via-[#123366] to-[#0B2142] text-white pt-14 pb-28 px-6 text-center overflow-hidden">
         <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px]" />
         <div className="relative max-w-3xl mx-auto">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Live Attendance</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+            Live Attendance
+          </h1>
           <p className="text-slate-200 mt-2.5 text-sm sm:text-base">
             See who is currently playing at our centres
           </p>
@@ -176,7 +145,9 @@ export default async function PublicLivePage() {
                               : "bg-slate-300"
                           }`}
                         />
-                        {centre.activeCount > 0 ? "Active now" : "No active players"}
+                        {centre.activeCount > 0
+                          ? "Active now"
+                          : "No active players"}
                       </p>
                     </div>
                   </div>
@@ -241,7 +212,9 @@ export default async function PublicLivePage() {
 
         {/* Live Table Card */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200/80 p-6">
-          <h2 className="text-base font-bold text-slate-800 mb-4">Checked In Members</h2>
+          <h2 className="text-base font-bold text-slate-800 mb-4">
+            Checked In Members
+          </h2>
           <LiveTable initialSessions={initialSessions} />
         </div>
       </main>

@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   CalendarCheck,
   User,
+  UserCircle,
   Users,
   LogOut,
   MapPin,
@@ -13,13 +14,19 @@ import {
 } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { calcDurationMinutes, formatDuration, formatTime, getInitials } from "@/lib/format";
+import {
+  calcDurationMinutes,
+  formatDuration,
+  formatTime,
+  getInitials,
+} from "@/lib/format";
 import { checkOutAction } from "@/actions/attendance";
 import { approveCoachingSessionAction } from "@/actions/coaching";
 import { CheckInForm } from "@/components/CheckInForm";
 import { PlannedNoteForm } from "@/components/PlannedNoteForm";
 import { logoutAction } from "@/actions/auth";
 import { LogoIcon } from "@/components/LogoIcon";
+import { SidebarFrame } from "@/components/SidebarFrame";
 
 export const dynamic = "force-dynamic";
 
@@ -51,34 +58,40 @@ export default async function MemberDashboardPage() {
     }));
 
   const now = new Date();
-  const [centres, plans, currentSubscription, coachingSessions] = await Promise.all([
-    prisma.centre.findMany({
-      orderBy: { id: "asc" },
-    }),
-    prisma.membershipPlan.findMany({
-      orderBy: { id: "asc" },
-    }),
-    prisma.monthlySubscription.findUnique({
-      where: {
-        userId_year_month: {
-          userId: user.id,
-          year: now.getFullYear(),
-          month: now.getMonth() + 1,
+  const [centres, plans, currentSubscription, coachingSessions] =
+    await Promise.all([
+      prisma.centre.findMany({
+        orderBy: { id: "asc" },
+      }),
+      prisma.membershipPlan.findMany({
+        orderBy: { id: "asc" },
+      }),
+      prisma.monthlySubscription.findUnique({
+        where: {
+          userId_year_month: {
+            userId: user.id,
+            year: now.getFullYear(),
+            month: now.getMonth() + 1,
+          },
         },
-      },
-      include: { plan: true },
-    }),
-    prisma.coachingSession.findMany({
-      where: { studentId: user.id },
-      include: { centre: { select: { name: true } } },
-      orderBy: { date: "desc" },
-    }),
-  ]);
+        include: { plan: true },
+      }),
+      prisma.coachingSession.findMany({
+        where: { studentId: user.id },
+        include: { centre: { select: { name: true } } },
+        orderBy: { date: "desc" },
+      }),
+    ]);
 
   const centreName =
-    latestTodaySession?.centre.name || user.defaultCentre?.name || "Main Centre";
+    latestTodaySession?.centre.name ||
+    user.defaultCentre?.name ||
+    "Main Centre";
   const durationMins = latestTodaySession
-    ? calcDurationMinutes(latestTodaySession.checkedInAt, latestTodaySession.checkedOutAt)
+    ? calcDurationMinutes(
+        latestTodaySession.checkedInAt,
+        latestTodaySession.checkedOutAt
+      )
     : 0;
   const firstName = user.fullName.split(" ")[0];
   const todayPlannedNote =
@@ -91,14 +104,14 @@ export default async function MemberDashboardPage() {
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC]">
       {/* Left Sidebar / Mobile Nav */}
-      <aside className="w-full md:w-60 bg-[#0B2142] text-white flex flex-row md:flex-col justify-between items-center md:items-stretch p-3 md:p-4 shrink-0 gap-2 overflow-x-auto">
-        <div className="flex flex-row md:flex-col items-center md:items-stretch gap-2 md:gap-0">
+      <SidebarFrame>
+        <div className="flex flex-col">
           <div className="hidden md:flex items-center gap-2.5 px-2 py-3 mb-6">
             <LogoIcon className="w-7 h-7 text-white" />
             <span className="font-semibold text-sm">Table Tennis Centre</span>
           </div>
 
-          <nav className="flex flex-row md:flex-col gap-1 text-sm">
+          <nav className="flex flex-col gap-1 text-sm">
             <Link
               href="/dashboard"
               className="flex items-center gap-3 bg-[#1B3B6F] text-white px-3.5 py-2.5 rounded-lg font-medium"
@@ -123,6 +136,13 @@ export default async function MemberDashboardPage() {
                 My Attendance
               </Link>
             )}
+            <Link
+              href="/dashboard/profile"
+              className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
+            >
+              <UserCircle className="w-4 h-4" />
+              Profile
+            </Link>
             <Link
               href="/"
               className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
@@ -151,13 +171,15 @@ export default async function MemberDashboardPage() {
             Logout
           </button>
         </form>
-      </aside>
+      </SidebarFrame>
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-10 max-w-5xl">
         <div className="flex items-start justify-between mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Welcome, {firstName}!</h1>
+            <h1 className="text-2xl font-bold text-slate-800">
+              Welcome, {firstName}!
+            </h1>
             <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
               <MapPin className="w-3.5 h-3.5 text-slate-400" />
               {centreName}
@@ -168,7 +190,9 @@ export default async function MemberDashboardPage() {
             <span className="w-8 h-8 rounded-full bg-[#475569] text-white text-xs font-semibold flex items-center justify-center">
               {getInitials(user.fullName)}
             </span>
-            <span className="text-sm font-medium text-slate-700">{user.fullName}</span>
+            <span className="text-sm font-medium text-slate-700">
+              {user.fullName}
+            </span>
           </div>
         </div>
 
@@ -179,14 +203,17 @@ export default async function MemberDashboardPage() {
               <LogIn className="w-5 h-5" />
             </div>
             <h2 className="text-lg font-bold text-slate-800">Check In</h2>
-            <p className="text-xs text-slate-500 mt-1 mb-6">Start your playing session</p>
+            <p className="text-xs text-slate-500 mt-1 mb-6">
+              Start your playing session
+            </p>
             <CheckInForm
               centres={centres}
               plans={plans}
               disabled={Boolean(activeSession) || centres.length === 0}
               needsMonthlyPlan={
                 session.role === "MEMBER" &&
-                (!currentSubscription || currentSubscription.plan.type === "HOURLY")
+                (!currentSubscription ||
+                  currentSubscription.plan.type === "HOURLY")
               }
             />
           </div>
@@ -211,7 +238,9 @@ export default async function MemberDashboardPage() {
 
         {/* Today's Summary */}
         <div className="mt-8">
-          <h3 className="text-sm font-bold text-slate-800 mb-3">Today&apos;s Summary</h3>
+          <h3 className="text-sm font-bold text-slate-800 mb-3">
+            Today&apos;s Summary
+          </h3>
           <div className="bg-white border border-slate-200/90 rounded-xl p-5 grid sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-slate-100">
             <div className="flex items-center gap-3.5 sm:pr-6">
               <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
@@ -220,13 +249,17 @@ export default async function MemberDashboardPage() {
               <div>
                 <p className="text-xs text-slate-500">Checked In At</p>
                 <p className="text-sm font-bold text-slate-800 mt-0.5">
-                  {latestTodaySession ? formatTime(latestTodaySession.checkedInAt) : "--:--"}
+                  {latestTodaySession
+                    ? formatTime(latestTodaySession.checkedInAt)
+                    : "--:--"}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-slate-500">Checked Out At</p>
                 <p className="text-sm font-bold text-slate-800 mt-0.5">
-                  {latestTodaySession ? formatTime(latestTodaySession.checkedOutAt) : "--:--"}
+                  {latestTodaySession
+                    ? formatTime(latestTodaySession.checkedOutAt)
+                    : "--:--"}
                 </p>
               </div>
             </div>
@@ -249,7 +282,9 @@ export default async function MemberDashboardPage() {
               </div>
               <div>
                 <p className="text-xs text-slate-500">Centre</p>
-                <p className="text-sm font-bold text-slate-800 mt-0.5">{centreName}</p>
+                <p className="text-sm font-bold text-slate-800 mt-0.5">
+                  {centreName}
+                </p>
               </div>
             </div>
           </div>
@@ -257,7 +292,9 @@ export default async function MemberDashboardPage() {
 
         {/* Planning to come? */}
         <div className="mt-8">
-          <h3 className="text-sm font-bold text-slate-800">Planning to come?</h3>
+          <h3 className="text-sm font-bold text-slate-800">
+            Planning to come?
+          </h3>
           <p className="text-xs text-slate-500 mt-1 mb-3">
             Let others know which centre you're planning to visit.
           </p>
@@ -269,7 +306,9 @@ export default async function MemberDashboardPage() {
         {/* Coaching Sessions */}
         {coachingSessions.length > 0 && (
           <div className="mt-8">
-            <h3 className="text-sm font-bold text-slate-800 mb-3">Coaching Sessions</h3>
+            <h3 className="text-sm font-bold text-slate-800 mb-3">
+              Coaching Sessions
+            </h3>
             <div className="bg-white border border-slate-200/90 rounded-xl overflow-hidden">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
@@ -286,7 +325,9 @@ export default async function MemberDashboardPage() {
                       <td className="py-3.5 px-5 text-slate-600">
                         {cs.date.toLocaleDateString()}
                       </td>
-                      <td className="py-3.5 px-5 text-slate-700">{cs.centre.name}</td>
+                      <td className="py-3.5 px-5 text-slate-700">
+                        {cs.centre.name}
+                      </td>
                       <td className="py-3.5 px-5">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -295,12 +336,17 @@ export default async function MemberDashboardPage() {
                               : "bg-amber-50 text-amber-700"
                           }`}
                         >
-                          {cs.status === "COMPLETED" ? "Completed" : "Pending Approval"}
+                          {cs.status === "COMPLETED"
+                            ? "Completed"
+                            : "Pending Approval"}
                         </span>
                       </td>
                       <td className="py-3.5 px-5 text-right">
                         {cs.status === "PENDING_APPROVAL" && (
-                          <form action={approveCoachingSessionAction} className="inline">
+                          <form
+                            action={approveCoachingSessionAction}
+                            className="inline"
+                          >
                             <input type="hidden" name="id" value={cs.id} />
                             <button
                               type="submit"

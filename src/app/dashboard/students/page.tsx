@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   CalendarCheck,
   User,
+  UserCircle,
   Users,
   LogOut,
 } from "lucide-react";
@@ -11,6 +12,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logoutAction } from "@/actions/auth";
 import { LogoIcon } from "@/components/LogoIcon";
+import { SidebarFrame } from "@/components/SidebarFrame";
 import { AddCoachingSessionModal } from "@/components/AddCoachingSessionModal";
 
 export const dynamic = "force-dynamic";
@@ -46,14 +48,14 @@ export default async function CoachStudentsPage() {
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC]">
       {/* Left Sidebar / Mobile Nav */}
-      <aside className="w-full md:w-60 bg-[#0B2142] text-white flex flex-row md:flex-col justify-between items-center md:items-stretch p-3 md:p-4 shrink-0 gap-2 overflow-x-auto">
-        <div className="flex flex-row md:flex-col items-center md:items-stretch gap-2 md:gap-0">
+      <SidebarFrame>
+        <div className="flex flex-col">
           <div className="hidden md:flex items-center gap-2.5 px-2 py-3 mb-6">
             <LogoIcon className="w-7 h-7 text-white" />
             <span className="font-semibold text-sm">Table Tennis Centre</span>
           </div>
 
-          <nav className="flex flex-row md:flex-col gap-1 text-sm">
+          <nav className="flex flex-col gap-1 text-sm">
             <Link
               href="/dashboard"
               className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
@@ -67,6 +69,13 @@ export default async function CoachStudentsPage() {
             >
               <CalendarCheck className="w-4 h-4" />
               My Attendance
+            </Link>
+            <Link
+              href="/dashboard/profile"
+              className="flex items-center gap-3 text-slate-300 hover:bg-white/5 px-3.5 py-2.5 rounded-lg transition"
+            >
+              <UserCircle className="w-4 h-4" />
+              Profile
             </Link>
             <Link
               href="/"
@@ -94,7 +103,7 @@ export default async function CoachStudentsPage() {
             Logout
           </button>
         </form>
-      </aside>
+      </SidebarFrame>
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-10 max-w-5xl space-y-8">

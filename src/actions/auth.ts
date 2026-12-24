@@ -160,3 +160,39 @@ export async function logoutAction() {
   cookieStore.delete(COOKIE_NAME);
   redirect("/login");
 }
+
+export async function changePasswordAction(
+  formData: FormData
+): Promise<{ ok: boolean; message: string }> {
+  const session = await getSession();
+  if (!session) return { ok: false, message: "You are not logged in." };
+
+  const currentPassword = String(formData.get("currentPassword") || "");
+  const newPassword = String(formData.get("newPassword") || "");
+
+  if (!currentPassword || !newPassword) {
+    return { ok: false, message: "Please fill in both fields." };
+  }
+  if (newPassword.length < 6) {
+    return { ok: false, message: "New password must be at least 6 characters." };
+  }
+  if (newPassword === currentPassword) {
+    return { ok: false, message: "New password must differ from the current password." };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { passwordHash: true },
+  });
+  if (!user) return { ok: false, message: "User not found." };
+
+  const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!valid) return { ok: false, message: "Current password is incorrect." };
+
+  await prisma.user.update({
+    where: { id: session.userId },
+    data: { passwordHash: await bcrypt.hash(newPassword, 10) },
+  });
+
+  return { ok: true, message: "Password updated." };
+}
